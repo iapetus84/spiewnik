@@ -3,38 +3,295 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b30000">
+<meta name="color-scheme" content="light dark">
 <title>Śpiewnik Wigilijny - Pełna Wersja</title>
-<style> body { font-family: Arial, sans-serif; margin: 0; padding: 0 15px; line-height: 1.5; background: #fafafa; } /* --- SMUKŁY, ELEGANCKI BANER --- */ header { background: #b30000; color: white; padding: 8px 0; /* było 20px → teraz smukły pasek */ text-align: center; position: sticky; top: 0; z-index: 1000; border-bottom: 2px solid #7a0000; /* cienka linia dla elegancji */ } /* --- STYL NAGŁÓWKA W BANERZE --- */ header h2 { font-size: 18px; /* było ~24px → teraz subtelne */ margin: 0; font-weight: 600; letter-spacing: 0.5px; display: flex; justify-content: center; align-items: center; gap: 6px; /* odstęp między ikoną a tekstem */ } .header-icon { font-size: 18px; /* dopasowana do tekstu */ } /* --- TYTUŁY PIOSENEK --- */ h1 { font-size: 24px; margin-top: 40px; color: #b30000; border-bottom: 2px solid #b30000; padding-bottom: 5px; } /* --- SPIS TREŚCI --- */ nav { margin: 20px 0; padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); } nav a { display: block; padding: 5px 0; color: #b30000; text-decoration: none; font-weight: bold; font-size: 14px; } nav a:hover { text-decoration: underline; } /* --- BLOKI Z AKORDAMI I TEKSTEM --- */ pre { font-family: "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 16px; white-space: pre-wrap; /* zawijanie linii */ word-wrap: break-word; /* łamanie długich słów */ background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #ddd; overflow-x: auto; margin-bottom: 30px; } .page-break { page-break-after: always; } /* --- LINK POWROTU DO SPISU --- */ .return-link { margin-top: 10px; font-size: 14px; display: inline-block; color: #b30000; text-decoration: none; font-weight: bold; } .return-link:hover { text-decoration: underline; } /* --- DRUKOWANIE --- */ @media print { header, nav { display: none; } body { margin: 10mm; } h1 { margin-top: 0; } .page-break { height: 0; } } </style>
+<script>
+/* Motyw ustawiany jak najwcześniej, żeby strona nie "mrugała" przy ładowaniu */
+(function () {
+  try {
+    var t = localStorage.getItem('spiewnik.theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+})();
+</script>
+<style>
+/* ---------- KOLORY (jasny / ciemny) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --text: #1c1a1a;
+  --muted: #6b6262;
+  --accent: #b30000;
+  --chord: #b30000;
+  --border: #dddddd;
+  --shadow: 0 2px 4px rgba(0,0,0,0.1);
+  --banner: #b30000;
+  --banner-line: #7a0000;
+  --fs: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #151212;
+    --surface: #201c1c;
+    --text: #efe9e9;
+    --muted: #aa9e9e;
+    --accent: #ff7b7b;
+    --chord: #ff8a8a;
+    --border: #3a3333;
+    --shadow: none;
+    --banner: #8a0000;
+    --banner-line: #5c0000;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151212;
+  --surface: #201c1c;
+  --text: #efe9e9;
+  --muted: #aa9e9e;
+  --accent: #ff7b7b;
+  --chord: #ff8a8a;
+  --border: #3a3333;
+  --shadow: none;
+  --banner: #8a0000;
+  --banner-line: #5c0000;
+}
+
+[hidden] { display: none !important; }
+
+html { scroll-padding-top: 60px; }
+
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 15px 40px;
+}
+
+/* ---------- BANER + USTAWIENIA ---------- */
+header {
+  background: var(--banner);
+  color: white;
+  padding: 6px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  border-bottom: 2px solid var(--banner-line);
+}
+.bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+header h2 {
+  grid-column: 2;
+  font-size: 18px;
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.header-icon { font-size: 18px; }
+#tools-toggle { grid-column: 3; justify-self: end; }
+
+.btn {
+  font: inherit;
+  font-size: 14px;
+  color: #fff;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.4);
+  border-radius: 6px;
+  padding: 4px 10px;
+  min-height: 34px;
+  min-width: 34px;
+  cursor: pointer;
+}
+.btn:hover { background: rgba(255,255,255,0.24); }
+.btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.btn[aria-pressed="true"] { background: #fff; color: var(--banner); }
+
+#tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  padding: 8px 0 4px;
+  font-size: 13px;
+}
+.grp { display: flex; align-items: center; gap: 6px; }
+.lbl { opacity: 0.9; margin-right: 2px; }
+.val { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---------- TYTUŁY PIOSENEK ---------- */
+h1 {
+  font-size: 24px;
+  margin-top: 40px;
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 5px;
+}
+
+/* ---------- SPIS TREŚCI ---------- */
+nav {
+  margin: 20px 0;
+  padding: 15px;
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+nav a {
+  display: block;
+  padding: 6px 0;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 14px;
+}
+nav a:hover { text-decoration: underline; }
+#q {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 10px 0 8px;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 16px; /* 16px, żeby iOS nie powiększał strony po kliknięciu */
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+#noresult { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+/* ---------- BLOKI Z AKORDAMI I TEKSTEM ---------- */
+pre {
+  font-family: "Consolas", "Menlo", "DejaVu Sans Mono", monospace;
+  font-size: var(--fs);
+  line-height: 1.45;
+  white-space: pre;           /* bez zawijania: akordy zostają nad sylabami */
+  overflow-x: auto;           /* za szerokie linie przewijasz palcem w bok */
+  -webkit-text-size-adjust: 100%;
+  background: var(--surface);
+  color: var(--text);
+  padding: 15px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin: 0 0 8px;
+}
+/* Linie tworzone przez skrypt */
+.ln { min-height: 1.45em; }
+.ln.c { color: var(--chord); font-weight: 700; width: max-content; }  /* linia akordów */
+.ln.p, .ln.t { width: max-content; }                                  /* tekst pod akordami, tabulatura */
+.ln.f { white-space: pre-wrap; overflow-wrap: anywhere; }             /* zwykły tekst: zawija się normalnie */
+
+.page-break { page-break-after: always; break-after: page; }
+
+/* ---------- LINK POWROTU DO SPISU ---------- */
+.back { margin-bottom: 30px; }
+.return-link {
+  margin-top: 10px;
+  font-size: 14px;
+  display: inline-block;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: bold;
+}
+.return-link:hover { text-decoration: underline; }
+
+/* ---------- DRUKOWANIE ---------- */
+@media print {
+  header, nav, .back { display: none !important; }
+  body { margin: 10mm; background: #fff; color: #000; }
+  main { padding: 0; max-width: none; }
+  h1 { margin-top: 0; color: #b30000; border-bottom-color: #b30000; }
+  pre {
+    font-size: 11pt !important;
+    overflow: visible;
+    background: #fff;
+    color: #000;
+    border: none;
+    padding: 0;
+  }
+  .ln.c { color: #000; }
+  .page-break { height: 0; }
+}
+</style>
 </head>
 <body>
 
-<header> 
-	<h2><span class="header-icon">🎄</span> Śpiewnik Wigilijny</h2> 
+<header>
+  <div class="bar">
+    <h2><span class="header-icon">🎄</span> Śpiewnik Wigilijny</h2>
+    <button type="button" class="btn" id="tools-toggle" aria-expanded="false" aria-controls="tools" aria-label="Ustawienia" title="Ustawienia">⚙</button>
+  </div>
+  <div id="tools" hidden>
+    <div class="grp">
+      <span class="lbl">Czcionka</span>
+      <button type="button" class="btn" id="fs-down" aria-label="Zmniejsz czcionkę">A−</button>
+      <span class="val" id="fs-val">16 px</span>
+      <button type="button" class="btn" id="fs-up" aria-label="Powiększ czcionkę">A+</button>
+      <button type="button" class="btn" id="fs-fit" title="Dobiera czcionkę tak, żeby najdłuższa linia z akordami w aktualnym utworze mieściła się na ekranie">Dopasuj</button>
+    </div>
+    <div class="grp">
+      <span class="lbl">Transpozycja</span>
+      <button type="button" class="btn" id="tr-down" aria-label="Obniż o półton">−1</button>
+      <button type="button" class="btn val" id="tr-val" aria-label="Wróć do oryginalnej tonacji" title="Kliknij, żeby wrócić do oryginału">0</button>
+      <button type="button" class="btn" id="tr-up" aria-label="Podwyższ o półton">+1</button>
+    </div>
+    <div class="grp">
+      <span class="lbl">Autoprzewijanie</span>
+      <button type="button" class="btn" id="as-toggle" aria-pressed="false">▶ Start</button>
+      <button type="button" class="btn" id="as-down" aria-label="Wolniej">−</button>
+      <span class="val" id="as-val">3</span>
+      <button type="button" class="btn" id="as-up" aria-label="Szybciej">+</button>
+    </div>
+    <div class="grp">
+      <span class="lbl">Motyw</span>
+      <button type="button" class="btn" id="theme-btn">Auto</button>
+    </div>
+  </div>
 </header>
+
+<main>
 
 <nav id="toc">
     <strong>Spis treści:</strong>
-    <a href="#p2">2. Anioł pasterzom mówił</a>
-    <a href="#p3">3. Aniołek maleńki jak wróbelek</a>
-    <a href="#p4">4. Świeć gwiazdeczko</a>
-    <a href="#p5">5. Jest taki dzień</a>
-    <a href="#p6">6. Do szopy hej pasterze</a>
-    <a href="#p7">7. Lulejże mi lulej</a>
-    <a href="#p8">8. A Mikołaj pędzi</a>
-    <a href="#p9">9. Santa Claus is Coming to Town</a>
-    <a href="#p10">10. Hej w dzień narodzenia</a>
-    <a href="#p11">11. Uciekali</a>
-    <a href="#p12">12. Nie miały aniołki choinki</a>
-    <a href="#p13">13. Pada śnieg</a>
-    <a href="#p14">14. Pójdźmy wszyscy do stajenki</a>
-    <a href="#p15">15. Przybieżeli do Betlejem</a>
-    <a href="#p16">16. 7 reniferów</a>
-    <a href="#p17">17. Tryumfy</a>
-    <a href="#p18">18. Wilijna pastorałka</a>
-    <a href="#p19">19. Wśród nocnej ciszy</a>
+    <input type="search" id="q" placeholder="Szukaj: tytuł lub słowa z tekstu" aria-label="Szukaj utworu" autocomplete="off">
+    <a href="#p1">1. Anioł pasterzom mówił</a>
+    <a href="#p2">2. Aniołek maleńki jak wróbelek</a>
+    <a href="#p3">3. Świeć gwiazdeczko</a>
+    <a href="#p4">4. Jest taki dzień</a>
+    <a href="#p5">5. Do szopy hej pasterze</a>
+    <a href="#p6">6. Lulejże mi lulej</a>
+    <a href="#p7">7. A Mikołaj pędzi</a>
+    <a href="#p8">8. Santa Claus is Coming to Town</a>
+    <a href="#p9">9. Hej w dzień narodzenia</a>
+    <a href="#p10">10. Uciekali</a>
+    <a href="#p11">11. Nie miały aniołki choinki</a>
+    <a href="#p12">12. Pada śnieg</a>
+    <a href="#p13">13. Pójdźmy wszyscy do stajenki</a>
+    <a href="#p14">14. Przybieżeli do Betlejem</a>
+    <a href="#p15">15. 7 reniferów</a>
+    <a href="#p16">16. Tryumfy</a>
+    <a href="#p17">17. Wilijna pastorałka</a>
+    <a href="#p18">18. Wśród nocnej ciszy</a>
+    <p id="noresult" hidden>Brak pasujących utworów.</p>
 </nav>
 
-<h1 id="p2">2. Anioł pasterzom mówił</h1>
+<h1 id="p1">1. Anioł pasterzom mówił</h1>
 <pre>
 C   G   C   G   C
 Anioł pasterzom mówił:
@@ -86,11 +343,11 @@ Ten ci jest Syn najmilszy, jedyny,
 W raju wam obiecany,
 Tego wy słuchajcie.
 </pre>
-<div><a href="#toc" class="return-link">⟵ do spisu</a></div>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p3">3. Aniołek maleńki jak wróbelek</h1>
+<h1 id="p2">2. Aniołek maleńki jak wróbelek</h1>
 <pre>
 F   C   d   F   C
 F   C   d   F   C
@@ -135,11 +392,11 @@ Królowie przynieśli już prezenty,
 I Ciebie zaprasza do Betlejem,
 Aniołek maleńki jak wróbelek.
 </pre>
-<div><a href="#toc" class="return-link">⟵ do spisu</a></div>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p4">4. Świeć gwiazdeczko</h1>
+<h1 id="p3">3. Świeć gwiazdeczko</h1>
 <pre>
 a       G   C   a
 Zaprowadź mnie, prosto do Betlejem
@@ -172,11 +429,11 @@ Narodził się i nie zostawił mnie, I nie zostawił mnie.
 Czekaja tam, Józef i Maryja, Śpiewają nam, śpiewają gloriia,
 To gloriia, święta historiia, Święta historiia.
 </pre>
-<div><a href="#toc" class="return-link">⟵ do spisu</a></div>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p5">5. Jest taki dzień</h1>
+<h1 id="p4">4. Jest taki dzień</h1>
 <pre>
 D       f#      G   e   A
 Jest taki dzień, bardzo ciepły choć grudniowy,
@@ -210,11 +467,11 @@ Wszyscy wszystkim ślą życzenia.
 A gdy wszyscy usną wreszcie,
 Noc igliwia zapach niesie.
 </pre>
-<div><a href="#toc" class="return-link">⟵ do spisu</a></div>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p6">6. Do szopy hej pasterze</h1>
+<h1 id="p5">5. Do szopy hej pasterze</h1>
 <pre>
 F       g       C       F
 Do szopy hej pasterze, do szopy bo tam cud
@@ -235,10 +492,11 @@ Na sianie wśród bydlęty masz tron i służbę swą.
 Padnijmy na kolana, to Dziecię to nasz Bóg,
 Uczcijmy niebios Pana, miłości złóżmy dług!
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p7">7. Lulejże mi lulej</h1>
+<h1 id="p6">6. Lulejże mi lulej</h1>
 <pre>
 C       e
 Lulejże mi, lulej
@@ -300,10 +558,11 @@ spokojna i mądra,
 ziemia sprawiedliwa,  
 wszystkim ludziom szczodra.
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p8">8. A Mikołaj pędzi</h1>
+<h1 id="p7">7. A Mikołaj pędzi</h1>
 <pre>
 G           C   D
 Już na płatkach śniegu przyfrunęły święta
@@ -327,9 +586,10 @@ Gdyby tak biedaczek już odpocząć mógł
 Święty Mikołaju my ci pomożemy i wszystkie prezenty szybko dzieciom rozniesiemy
 Potem pod choinką siądziesz razem z nami, też swój prezent znajdziesz w pięknym koszu z paczuszkami
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
-<h1 id="p9">9. Santa Claus is Coming to Town</h1>
+<h1 id="p8">8. Santa Claus is Coming to Town</h1>
 <pre>
 C           F           C
 You better watch out, You better not cry
@@ -363,10 +623,11 @@ You better watch out, You better not cry, Better not pout, I'm telling you why
 Santa Claus is comin' to town!
 Little tin horns, little tin drums, Rudy-toot-toot and rummy tum tums...
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p10">10. Hej w dzień narodzenia</h1>
+<h1 id="p9">9. Hej w dzień narodzenia</h1>
 <pre>
 C       G       d       C
 Hej, w dzień narodzenia Syna Jedynego
@@ -414,10 +675,11 @@ Panu maleńkiemu wesoło krzyknęli:
 Funda, funda, funda, tota risibunda,
 Hej kolęda, kolęda.
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p11">11. Uciekali</h1>
+<h1 id="p10">10. Uciekali</h1>
 <pre>
 a       G       a
 Tej nocy Anioł przyszedł do Józefa:
@@ -470,10 +732,11 @@ Tak mało mamy tylko tę nadzieję, Która rozjaśnia nam codzienny mrok.
 Lecz może trzeba szlakiem iść wygnania, Tak jak przodkowie nasi kiedyś szli
 Może nie tu jest Ziemia Obiecana, Może gdzie indziej będzie rósł nasz Syn.
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p12">12. Nie miały aniołki choinki</h1>
+<h1 id="p11">11. Nie miały aniołki choinki</h1>
 <pre>
 G   D   h   A   D
 Nie miały aniołki choinki na święta,
@@ -516,10 +779,11 @@ zamiast świeczek gwiazdy pozapalać kazał.
 I zaśpiewał święty Florian  
 z aniołkami "Gloria! Gloria! Glorija!"
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p13">13. Pada śnieg</h1>
+<h1 id="p12">12. Pada śnieg</h1>
 <pre>
 C           F
 Poprzez białe drogi, z mrozem za pan brat
@@ -582,13 +846,12 @@ G -------5---------|-------5---------|-------7---------|-------7-5-|
 D -5-------5---5-5-|-5-------7---7-7-|-7---------------|-----------|
 A -----------------|-----------------|-----------------|-----------|
 E -----------------|-----------------|-----------------|-----------|
-
-	
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p14">14. Pójdźmy wszyscy do stajenki</h1>
+<h1 id="p13">13. Pójdźmy wszyscy do stajenki</h1>
 <pre>
 G
 Pójdźmy wszyscy do stajenki, do Jezusa i Panienki,
@@ -623,10 +886,11 @@ Przekładasz nędzę, ubóstwo, I wyniszczasz swoje Bóstwo?
 O szczęśliwi pastuszkowie, któż radość Waszą wypowie
 Czego ojcowie żądali, Wyście pierwsi oglądali.
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p15">15. Przybieżeli do Betlejem</h1>
+<h1 id="p14">14. Przybieżeli do Betlejem</h1>
 <pre>
 C   F   C   |   D   G   D
 Przybieżeli do Betlejem pasterze,
@@ -653,10 +917,11 @@ Dziwili się napowietrznej muzyce
 i myśleli, co to będzie za Dziecię?
 Chwała na wysokości...
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p16">16. 7 reniferów</h1>
+<h1 id="p15">15. 7 reniferów</h1>
 <pre>
 G       e       D       G
 Saneczkami, saneczkami latam w górę, w dół
@@ -678,10 +943,11 @@ Dzwoneczkami, dzwoneczkami brzęczę dzyń, dzyń, dzyń.
 G       e       D       G
 No i pędzę pod gwiazdami, a mój zaprzęg lśni.
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p17">17. Tryumfy</h1>
+<h1 id="p16">16. Tryumfy</h1>
 <pre>
 F       C       F
 Triumfy Króla niebieskiego
@@ -734,10 +1000,11 @@ Dzieciątku dają na ofiary:
 przyjmij, o Narodzony  
 nas i dar przyniesiony... z ochotą.
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p18">18. Wilijna pastorałka</h1>
+<h1 id="p17">17. Wilijna pastorałka</h1>
 <pre>
 D       G       D
 Spłynął na ziemię pierwszej gwiazdy promień
@@ -771,10 +1038,11 @@ Tak wiele pragnień noc ta może ziścić. Ta noc, gdy księżyc świeci bochnem
 Szronem na szybie kolędę zapisał, Łamią opłatek już matczyne dłonie,
 To pora wspomnień, pora ukołysań.
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
 <div class="page-break"></div>
 
 
-<h1 id="p19">19. Wśród nocnej ciszy</h1>
+<h1 id="p18">18. Wśród nocnej ciszy</h1>
 <pre>
 G   a   D   G   D
 Wśród nocnej ciszy głos się rozchodzi:
@@ -794,6 +1062,275 @@ Na Ciebie króle, prorocy czekali, a Tyś tej nocy nam się objawił.
 I my czekamy na Ciebie Pana, a skoro przyjdziesz na głos kapłana,
 Padniemy na twarz przed Tobą, I wierząc, żeś jest pod osłoną chleba i wina.
 </pre>
+<div class="back"><a href="#toc" class="return-link">⟵ do spisu</a></div>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var root = document.documentElement;
+  var header = document.querySelector('header');
+  var tools = document.getElementById('tools');
+  var $ = function (id) { return document.getElementById(id); };
+
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  /* ================= AKORDY ================= */
+  // Notacja polska: H = B-dur, B = B-flat, małe litery = moll (np. a, f#, h)
+  var NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H'];
+  var CHORD_RE = /^([A-Ha-h])(#?)(m7|m|maj7|sus2|sus4|dim|aug|add9|6|7|9)?$/;
+  var TAB_RE = /^[EHGDAe] ?-[-0-9|\/hpbx~]*\s*$/;
+
+  function isChordToken(t) { return t === '|' || CHORD_RE.test(t); }
+
+  // Linia jest "linią akordów", gdy wszystkie jej "słowa" są akordami
+  function isChordLine(line) {
+    var t = line.trim();
+    if (!t) return false;
+    var parts = t.split(/\s+/), real = 0;
+    for (var i = 0; i < parts.length; i++) {
+      if (!isChordToken(parts[i])) return false;
+      if (parts[i] !== '|') real++;
+    }
+    return real > 0;
+  }
+
+  function transposeToken(tok, n) {
+    var m = CHORD_RE.exec(tok);
+    if (!m) return tok;
+    var root = m[1];
+    var minor = root === root.toLowerCase();
+    var idx = NOTES.indexOf(root.toUpperCase() + m[2]);
+    if (idx < 0) return tok;
+    var name = NOTES[(((idx + n) % 12) + 12) % 12];
+    if (minor) name = name.toLowerCase();
+    return name + (m[3] || '');
+  }
+
+  // Zachowuje pozycje kolumn; przesuwa tylko tyle, ile trzeba, gdy akord robi się dłuższy
+  function transposeLine(line, n) {
+    var out = '', re = /\S+/g, m;
+    while ((m = re.exec(line))) {
+      var t = m[0] === '|' ? '|' : transposeToken(m[0], n);
+      var pad = m.index - out.length;
+      if (pad < 1 && out.length > 0) pad = 1;
+      out += new Array(Math.max(pad, 0) + 1).join(' ') + t;
+    }
+    return out;
+  }
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* ================= RENDEROWANIE UTWORÓW ================= */
+  var songs = Array.prototype.slice.call(document.querySelectorAll('main h1[id]'));
+  var pres = [];
+  songs.forEach(function (h) {
+    var pre = h.nextElementSibling;
+    if (pre && pre.tagName === 'PRE') {
+      pre.dataset.orig = pre.textContent.replace(/\r\n?/g, '\n').replace(/\s+$/, '');
+      pres.push(pre);
+    }
+  });
+
+  var shift = 0;
+
+  // Klasy linii: c = akordy, p = tekst pod akordami (bez zawijania),
+  // t = tabulatura, f = zwykły tekst (zawija się), e = pusta
+  function renderPre(pre) {
+    var lines = pre.dataset.orig.split('\n'), html = '', prevChord = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i], cls, text = line, chord = false;
+      if (TAB_RE.test(line)) {
+        cls = 't';
+      } else if (line.trim() === '') {
+        cls = 'e';
+      } else if (isChordLine(line)) {
+        cls = 'c';
+        chord = true;
+        var beforeTab = i + 1 < lines.length && TAB_RE.test(lines[i + 1]);
+        if (shift && !beforeTab) text = transposeLine(line, shift);
+      } else {
+        cls = prevChord ? 'p' : 'f';
+      }
+      prevChord = chord;
+      html += '<div class="ln ' + cls + '">' + esc(text === '' ? ' ' : text) + '</div>';
+    }
+    pre.innerHTML = html;
+  }
+  function renderAll() { pres.forEach(renderPre); }
+  renderAll();
+
+  /* ================= PRZESTRZEŃ POD BANEREM ================= */
+  function updatePad() { root.style.scrollPaddingTop = (header.offsetHeight + 8) + 'px'; }
+  window.addEventListener('resize', updatePad);
+  updatePad();
+
+  $('tools-toggle').addEventListener('click', function () {
+    var open = tools.hidden;
+    tools.hidden = !open;
+    this.setAttribute('aria-expanded', String(open));
+    updatePad();
+  });
+
+  /* ================= ROZMIAR CZCIONKI ================= */
+  var FS_MIN = 8, FS_MAX = 32;
+  var fs = parseFloat(store.get('spiewnik.fs'));
+  if (!(fs >= FS_MIN && fs <= FS_MAX)) fs = window.innerWidth < 500 ? 14 : 16;
+
+  function setFs(v) {
+    fs = Math.min(FS_MAX, Math.max(FS_MIN, Math.round(v * 10) / 10));
+    root.style.setProperty('--fs', fs + 'px');
+    $('fs-val').textContent = fs + ' px';
+    store.set('spiewnik.fs', String(fs));
+  }
+  setFs(fs);
+  $('fs-down').addEventListener('click', function () { setFs(fs - 1); });
+  $('fs-up').addEventListener('click', function () { setFs(fs + 1); });
+
+  function currentPre() {
+    var limit = header.offsetHeight + 10, cur = songs[0];
+    songs.forEach(function (h) { if (h.getBoundingClientRect().top <= limit) cur = h; });
+    return cur.nextElementSibling;
+  }
+
+  // Dobiera czcionkę tak, żeby najdłuższa linia z akordami w bieżącym utworze mieściła się w szerokości
+  $('fs-fit').addEventListener('click', function () {
+    var pre = currentPre();
+    if (!pre) return;
+    var max = 0;
+    Array.prototype.forEach.call(pre.querySelectorAll('.ln.c, .ln.p'), function (l) {
+      if (l.offsetWidth > max) max = l.offsetWidth;
+    });
+    if (!max) return;
+    var cs = getComputedStyle(pre);
+    var avail = pre.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    setFs(Math.min(24, fs * avail / max * 0.99));
+  });
+
+  /* ================= TRANSPOZYCJA ================= */
+  function setShift(n) {
+    shift = Math.max(-11, Math.min(11, n));
+    $('tr-val').textContent = shift > 0 ? '+' + shift : String(shift);
+    renderAll();
+  }
+  $('tr-down').addEventListener('click', function () { setShift(shift - 1); });
+  $('tr-up').addEventListener('click', function () { setShift(shift + 1); });
+  $('tr-val').addEventListener('click', function () { setShift(0); });
+
+  /* ================= AUTOPRZEWIJANIE ================= */
+  var SPEEDS = [6, 10, 15, 22, 30, 40, 55, 75, 100, 130]; // piksele na sekundę
+  var level = parseInt(store.get('spiewnik.speed'), 10);
+  if (!(level >= 1 && level <= SPEEDS.length)) level = 3;
+  var scrolling = false, last = 0, acc = 0, wakeLock = null;
+  var asBtn = $('as-toggle');
+
+  function showLevel() { $('as-val').textContent = String(level); }
+  showLevel();
+
+  function lockScreen() {
+    try {
+      if (navigator.wakeLock) {
+        navigator.wakeLock.request('screen').then(function (s) { wakeLock = s; }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function unlockScreen() {
+    if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
+  }
+
+  function step(ts) {
+    if (!scrolling) return;
+    var dt = Math.min((ts - last) / 1000, 0.25);
+    last = ts;
+    acc += SPEEDS[level - 1] * dt;
+    var px = Math.floor(acc);
+    if (px >= 1) { window.scrollBy(0, px); acc -= px; }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+      stopScroll();
+    } else {
+      requestAnimationFrame(step);
+    }
+  }
+  function startScroll() {
+    scrolling = true; acc = 0; last = performance.now();
+    asBtn.textContent = '⏸ Stop';
+    asBtn.setAttribute('aria-pressed', 'true');
+    lockScreen();
+    requestAnimationFrame(step);
+  }
+  function stopScroll() {
+    scrolling = false;
+    asBtn.textContent = '▶ Start';
+    asBtn.setAttribute('aria-pressed', 'false');
+    unlockScreen();
+  }
+  asBtn.addEventListener('click', function () { scrolling ? stopScroll() : startScroll(); });
+  $('as-down').addEventListener('click', function () { if (level > 1) { level--; showLevel(); store.set('spiewnik.speed', String(level)); } });
+  $('as-up').addEventListener('click', function () { if (level < SPEEDS.length) { level++; showLevel(); store.set('spiewnik.speed', String(level)); } });
+
+  // Dotknięcie ekranu lub kółko myszy poza banerem zatrzymuje przewijanie
+  function interrupt(e) { if (scrolling && !header.contains(e.target)) stopScroll(); }
+  window.addEventListener('wheel', interrupt, { passive: true });
+  window.addEventListener('touchstart', interrupt, { passive: true });
+
+  /* ================= MOTYW ================= */
+  var themes = ['auto', 'light', 'dark'];
+  var themeLabels = { auto: 'Auto', light: 'Jasny', dark: 'Ciemny' };
+  var theme = store.get('spiewnik.theme');
+  if (themes.indexOf(theme) < 0) theme = 'auto';
+
+  function applyTheme() {
+    if (theme === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', theme);
+    $('theme-btn').textContent = themeLabels[theme];
+  }
+  applyTheme();
+  $('theme-btn').addEventListener('click', function () {
+    theme = themes[(themes.indexOf(theme) + 1) % themes.length];
+    store.set('spiewnik.theme', theme);
+    applyTheme();
+  });
+
+  /* ================= WYSZUKIWARKA ================= */
+  function norm(s) {
+    return s.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  var items = Array.prototype.map.call(document.querySelectorAll('#toc a[href^="#p"]'), function (a) {
+    var h = document.getElementById(a.getAttribute('href').slice(1));
+    var lyrics = '';
+    if (h && h.nextElementSibling && h.nextElementSibling.dataset.orig) {
+      lyrics = h.nextElementSibling.dataset.orig.split('\n').filter(function (l) {
+        return !isChordLine(l) && !TAB_RE.test(l);
+      }).join(' ');
+    }
+    return { a: a, text: norm(a.textContent + ' ' + lyrics) };
+  });
+
+  var q = $('q'), noResult = $('noresult');
+  q.addEventListener('input', function () {
+    var words = norm(q.value).split(/\s+/).filter(Boolean), shown = 0;
+    items.forEach(function (it) {
+      var ok = words.every(function (w) { return it.text.indexOf(w) !== -1; });
+      it.a.hidden = !ok;
+      if (ok) shown++;
+    });
+    noResult.hidden = shown !== 0;
+  });
+  q.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    for (var i = 0; i < items.length; i++) {
+      if (!items[i].a.hidden) { items[i].a.click(); q.blur(); break; }
+    }
+  });
+})();
+</script>
 
 </body>
 </html>
